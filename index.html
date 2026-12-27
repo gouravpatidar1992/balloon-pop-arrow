@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Balloon Pop! — Toddler Arrow & Colourful Balloon Game</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='26' rx='18' ry='21' fill='%23ff556b'/%3E%3Cellipse cx='25' cy='18' rx='4.5' ry='8' fill='%23ffffff' opacity='0.65' transform='rotate(-20 25 18)'/%3E%3Cpolygon points='28,46 36,46 32,51' fill='%23cc2340'/%3E%3Cpath d='M32 51 Q37 56 31 61' stroke='%238899aa' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <meta
+    name="description"
+    content="A cheerful, colourful arrow and balloon popping game crafted for toddlers. Aim, tap, pop rainbow balloons, learn colors, and rack up high scores!"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="game-shell" id="gameShell">
+    <canvas
+      id="gameCanvas"
+      aria-label="Colourful balloon popping game canvas. Tap or click anywhere to shoot a toy arrow."
+    ></canvas>
+
+    <!-- Floating Top HUD -->
+    <header class="hud" id="hud" aria-live="polite">
+      <div class="hud-group hud-left">
+        <div class="hud-pill score-pill" id="scorePill" title="Score">
+          <span class="pill-icon" aria-hidden="true">⭐</span>
+          <div class="pill-text">
+            <span class="pill-label">Score</span>
+            <span class="pill-value" id="scoreValue">0</span>
+          </div>
+        </div>
+
+        <div class="hud-pill popped-pill" id="poppedPill" title="Balloons Popped">
+          <span class="pill-icon" aria-hidden="true">🎈</span>
+          <div class="pill-text">
+            <span class="pill-label">Popped</span>
+            <span class="pill-value" id="poppedValue">0</span>
+          </div>
+        </div>
+
+        <div class="hud-pill streak-pill hidden" id="streakPill" title="Combo Multiplier">
+          <span class="pill-icon" aria-hidden="true">🔥</span>
+          <span class="pill-value" id="streakValue">x2</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-pill timer-pill hidden" id="timerPill" title="Time Remaining">
+          <span class="pill-icon" aria-hidden="true">⏱️</span>
+          <span class="pill-value" id="timerValue">60</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-pill best-pill" id="bestPill" title="Best Score">
+          <span class="pill-icon" aria-hidden="true">👑</span>
+          <div class="pill-text">
+            <span class="pill-label">Best</span>
+            <span class="pill-value" id="bestValue">0</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="soundBtn"
+          aria-label="Toggle sound effects"
+          title="Toggle sound effects"
+        >
+          🔊
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="voiceBtn"
+          aria-label="Toggle color voice callouts"
+          title="Toggle color voice"
+        >
+          🗣️
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="menuBtn"
+          aria-label="Pause and game menu"
+          title="Pause / Menu"
+        >
+          ⏸️
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-blocking Milestone Toast -->
+    <div class="milestone-banner hidden" id="milestoneBanner" aria-live="polite">
+      <span class="milestone-emoji" aria-hidden="true">🎉</span>
+      <span class="milestone-text" id="milestoneText">100 Points! Yay!</span>
+    </div>
+
+    <!-- Subtle Tap Hint (auto-fades after first shot) -->
+    <div class="tap-hint hidden" id="tapHint" aria-hidden="true">
+      Tap any balloon to shoot!
+    </div>
+
+    <!-- Start / Title Screen Overlay -->
+    <section class="overlay" id="startScreen" role="dialog" aria-labelledby="gameTitle">
+      <div class="overlay-card start-card">
+        <div class="title-balloons" aria-hidden="true">
+          <span class="mini-balloon mb-red"></span>
+          <span class="mini-balloon mb-yellow"></span>
+          <span class="mini-balloon mb-blue"></span>
+          <span class="mini-balloon mb-green"></span>
+          <span class="mini-balloon mb-pink"></span>
+        </div>
+
+        <h1 class="game-title" id="gameTitle">Balloon Pop!</h1>
+        <p class="game-subtitle">Tap &amp; shoot the colourful balloons!</p>
+
+        <div class="selector-group">
+          <span class="selector-label">Choose Mode</span>
+          <div class="pill-toggle-row" role="radiogroup" aria-label="Game mode">
+            <button
+              type="button"
+              class="choice-btn active"
+              id="modeEndlessBtn"
+              data-mode="endless"
+              role="radio"
+              aria-checked="true"
+            >
+              <span aria-hidden="true">🌈</span> Endless Play
+            </button>
+            <button
+              type="button"
+              class="choice-btn"
+              id="modePartyBtn"
+              data-mode="party"
+              role="radio"
+              aria-checked="false"
+            >
+              <span aria-hidden="true">⏱️</span> 60s Party
+            </button>
+          </div>
+        </div>
+
+        <div class="selector-group">
+          <span class="selector-label">Balloon Speed</span>
+          <div class="pill-toggle-row speed-row" role="radiogroup" aria-label="Balloon speed">
+            <button
+              type="button"
+              class="choice-btn choice-sm active"
+              id="speedSlowBtn"
+              data-speed="slow"
+              role="radio"
+              aria-checked="true"
+            >
+              🐢 Slow
+            </button>
+            <button
+              type="button"
+              class="choice-btn choice-sm"
+              id="speedNormalBtn"
+              data-speed="normal"
+              role="radio"
+              aria-checked="false"
+            >
+              🐰 Normal
+            </button>
+            <button
+              type="button"
+              class="choice-btn choice-sm"
+              id="speedBreezyBtn"
+              data-speed="breezy"
+              role="radio"
+              aria-checked="false"
+            >
+              🚀 Breezy
+            </button>
+          </div>
+        </div>
+
+        <div class="points-legend" aria-label="Balloon points guide">
+          <div class="legend-chip">
+            <span class="legend-dot dot-color" aria-hidden="true"></span>
+            <span>+10</span>
+          </div>
+          <div class="legend-chip">
+            <span class="legend-dot dot-smiley" aria-hidden="true">😊</span>
+            <span>+15</span>
+          </div>
+          <div class="legend-chip">
+            <span class="legend-dot dot-rainbow" aria-hidden="true"></span>
+            <span>+25</span>
+          </div>
+          <div class="legend-chip">
+            <span class="legend-dot dot-gold" aria-hidden="true">★</span>
+            <span>+50</span>
+          </div>
+        </div>
+
+        <button type="button" class="play-btn" id="playBtn">
+          <span aria-hidden="true">▶</span> Play!
+        </button>
+
+        <p class="best-summary" id="startBestSummary">Best Score: 0</p>
+      </div>
+    </section>
+
+    <!-- Pause / Menu Overlay -->
+    <section class="overlay hidden" id="pauseScreen" role="dialog" aria-labelledby="pauseTitle">
+      <div class="overlay-card compact-card">
+        <h2 class="overlay-heading" id="pauseTitle">Paused</h2>
+        <div class="pause-stats">
+          <div class="stat-tile">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" id="pauseScore">0</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Popped</span>
+            <span class="stat-value" id="pausePopped">0</span>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button type="button" class="play-btn" id="resumeBtn">▶ Keep Playing</button>
+          <button type="button" class="secondary-btn" id="restartBtn">🔄 Start Over</button>
+          <button type="button" class="secondary-btn" id="homeBtn">🏠 Change Mode</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- End of 60s Party Round Overlay -->
+    <section class="overlay hidden" id="endScreen" role="dialog" aria-labelledby="endTitle">
+      <div class="overlay-card end-card">
+        <div class="new-best-badge hidden" id="newBestBadge">👑 New Best Score!</div>
+        <div class="star-rating" id="starRating" aria-label="Star rating">
+          <span class="star-slot">⭐</span>
+          <span class="star-slot">⭐</span>
+          <span class="star-slot">⭐</span>
+        </div>
+        <h2 class="overlay-heading" id="endTitle">Yay! Great Job!</h2>
+
+        <div class="end-score-box">
+          <span class="end-score-label">Final Score</span>
+          <span class="end-score-value" id="endScoreValue">0</span>
+        </div>
+
+        <div class="pause-stats">
+          <div class="stat-tile">
+            <span class="stat-label">Popped</span>
+            <span class="stat-value" id="endPoppedValue">0</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Best Streak</span>
+            <span class="stat-value" id="endStreakValue">x1</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Best</span>
+            <span class="stat-value" id="endBestValue">0</span>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button type="button" class="play-btn" id="playAgainBtn">🎉 Play Again!</button>
+          <button type="button" class="secondary-btn" id="endHomeBtn">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
